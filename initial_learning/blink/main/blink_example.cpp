@@ -6,20 +6,17 @@
 #include "led_strip.h"
 #include "sdkconfig.h"
 #include <tuple>
+#include "led_utils.h"
+#include "logging_utils.h"
 
-constexpr auto TAG = "blink";
 constexpr int BLINK_GPIO = 38;
 
 static bool led_enabled = false;
 static led_strip_handle_t led_strip;
 
-static void set_colour(int index, int red, int green, int blue) {
-   ESP_LOGI(TAG, "Setting the colour to (%i, %i, %i)!", red, green, blue);
-   led_strip_set_pixel(led_strip, index, green, red, blue);
-}
 
 static void configure_led() {
-   ESP_LOGI(TAG, "Example configured to blink addressable LED!");
+   logging::info("Example configured to blink addressable LED!");
    /* LED strip initialization with the GPIO and pixels number*/
    led_strip_config_t strip_config = {
       .strip_gpio_num = BLINK_GPIO,
@@ -37,17 +34,6 @@ static void configure_led() {
 }
 
 
-static void flash_led(int millis) {
-   if (led_enabled) {
-      led_strip_clear(led_strip);
-   }
-   led_strip_refresh(led_strip);
-   vTaskDelay(millis / portTICK_PERIOD_MS);
-
-   led_strip_refresh(led_strip);
-   vTaskDelay(millis / portTICK_PERIOD_MS);
-}
-
 extern "C" void app_main(void) {
    /* Configure the peripheral according to the LED type */
    configure_led();
@@ -60,16 +46,16 @@ extern "C" void app_main(void) {
 
       for (int i = 0; i < 3; i++) {
          std::tie(r, g, b) = std::make_tuple(b, r, g);
-         for (int led = 0; led < 7; led++) {
-            set_colour(led, r, g, b);
-            flash_led(50);
+         for (int led_index = 0; led_index < 7; led_index++) {
+            led::set_colour(led_strip, led_index, r, g, b);
+            led::flash_led(50, led_enabled,led_strip);
          }
-         flash_led(1000);
+         led::flash_led(1000, led_enabled,led_strip);
 
-         ESP_LOGI(TAG, "Turning the LED %s!", led_enabled == true ? "ON" : "OFF");
+         logging::info("Turning the LED %s!", led_enabled == true ? "ON" : "OFF");
       }
 
-      set_colour(0, 255, 255, 255);
-      flash_led(1000);
+      led::set_colour(led_strip, 0, 255, 255, 255);
+      led::flash_led(1000, led_enabled,led_strip);
    }
 }
