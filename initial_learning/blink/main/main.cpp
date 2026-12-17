@@ -43,24 +43,13 @@ extern "C" void app_main(void) {
    vTaskDelay(1000 / portTICK_PERIOD_MS);
 
    BoundedQueue<Colour, 7> spinner_queue{
-      colour::WHITE, colour::WHITE, colour::WHITE, colour::WHITE, colour::WHITE, colour::WHITE, colour::WHITE
+      colour::BLUE, colour::BLUE, colour::WHITE, colour::WHITE, colour::BLUE, colour::BLUE, colour::WHITE
    };
 
    while (true) {
       for (auto rot: std::views::iota(0, 7)) {
-         spinner_queue.push(colour::RED);
          led::display_span(spinner_queue.rotated_view(rot), led_strip);
-         led::flash_led(500, led_enabled, led_strip);
-      }
-      for (auto rot: std::views::iota(0, 7)) {
-         spinner_queue.push(colour::GREEN);
-         led::display_span(spinner_queue.rotated_view(rot), led_strip);
-         led::flash_led(500, led_enabled, led_strip);
-      }
-      for (auto rot: std::views::iota(0, 7)) {
-         spinner_queue.push(colour::BLUE);
-         led::display_span(spinner_queue.rotated_view(rot), led_strip);
-         led::flash_led(500, led_enabled, led_strip);
+         led::flash_led(100, led_enabled, led_strip);
       }
    }
 }
