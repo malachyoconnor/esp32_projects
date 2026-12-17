@@ -6,8 +6,11 @@
 #include "led_strip.h"
 #include "sdkconfig.h"
 #include <tuple>
-#include "led_utils.h"
-#include "logging_utils.h"
+#include "LEDUtils.h"
+#include "LoggingUtils.h"
+#include "BoundedQueue.h"
+#include "ColourUtils.h"
+#include <ranges>
 
 constexpr int BLINK_GPIO = 38;
 
@@ -37,25 +40,27 @@ static void configure_led() {
 extern "C" void app_main(void) {
    /* Configure the peripheral according to the LED type */
    configure_led();
-
    vTaskDelay(1000 / portTICK_PERIOD_MS);
 
+   BoundedQueue<Colour, 7> spinner_queue{
+      colour::WHITE, colour::WHITE, colour::WHITE, colour::WHITE, colour::WHITE, colour::WHITE, colour::WHITE
+   };
+
    while (true) {
-
-      int r = 0, g = 0, b = 255;
-
-      for (int i = 0; i < 3; i++) {
-         std::tie(r, g, b) = std::make_tuple(b, r, g);
-         for (int led_index = 0; led_index < 7; led_index++) {
-            led::set_colour(led_strip, led_index, r, g, b);
-            led::flash_led(50, led_enabled,led_strip);
-         }
-         led::flash_led(1000, led_enabled,led_strip);
-
-         logging::info("Turning the LED %s!", led_enabled == true ? "ON" : "OFF");
+      for (auto rot: std::views::iota(0, 7)) {
+         spinner_queue.push(colour::RED);
+         led::display_span(spinner_queue.rotated_view(rot), led_strip);
+         led::flash_led(500, led_enabled, led_strip);
       }
-
-      led::set_colour(led_strip, 0, 255, 255, 255);
-      led::flash_led(1000, led_enabled,led_strip);
+      for (auto rot: std::views::iota(0, 7)) {
+         spinner_queue.push(colour::GREEN);
+         led::display_span(spinner_queue.rotated_view(rot), led_strip);
+         led::flash_led(500, led_enabled, led_strip);
+      }
+      for (auto rot: std::views::iota(0, 7)) {
+         spinner_queue.push(colour::BLUE);
+         led::display_span(spinner_queue.rotated_view(rot), led_strip);
+         led::flash_led(500, led_enabled, led_strip);
+      }
    }
 }

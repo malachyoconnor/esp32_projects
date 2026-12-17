@@ -7,6 +7,10 @@
 namespace logging {
    constexpr auto TAG = "blink";
 
+   void info(const std::string& str) {
+      ESP_LOGI(TAG, "%s", str.c_str());
+   }
+
    void info(const char *str) {
       ESP_LOGI(TAG, "%s", str);
    }
